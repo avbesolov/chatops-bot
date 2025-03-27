@@ -24,9 +24,8 @@ fi
 SSH_DIR="/home/$SSH_USER/.ssh"
 
 # Создаем директорию .ssh с правильными правами
-sudo mkdir -p $SSH_DIR
-sudo chown $SSH_USER:$SSH_USER $SSH_DIR
-sudo chmod 700 $SSH_DIR
+mkdir -p $SSH_DIR
+chmod 700 $SSH_DIR
 
 # Отладочная информация
 echo "Debug: Using SSH user: $SSH_USER"
@@ -35,16 +34,15 @@ echo "Debug: Checking DEPLOY_KEY length: ${#DEPLOY_KEY}"
 echo "Debug: First 50 chars of DEPLOY_KEY: ${DEPLOY_KEY:0:50}"
 
 # Декодируем и сохраняем ключ
-echo "$DEPLOY_KEY" | base64 -d | sudo tee $SSH_DIR/deploy-key > /dev/null
+echo "$DEPLOY_KEY" | base64 -d > $SSH_DIR/deploy-key
 if [ $? -ne 0 ]; then
     echo "Error: Failed to decode SSH key"
     echo "Debug: base64 decode failed"
     exit 1
 fi
 
-# Устанавливаем правильные права и владельца
-sudo chown $SSH_USER:$SSH_USER $SSH_DIR/deploy-key
-sudo chmod 600 $SSH_DIR/deploy-key
+# Устанавливаем правильные права
+chmod 600 $SSH_DIR/deploy-key
 
 # Проверяем содержимое декодированного ключа
 echo "Debug: First line of decoded key:"
@@ -63,8 +61,7 @@ ssh-keygen -l -f $SSH_DIR/deploy-key 2>&1 || {
 }
 
 # Добавляем ключ хоста
-ssh-keyscan -H $DEPLOY_HOST | sudo tee -a $SSH_DIR/known_hosts > /dev/null
-sudo chown $SSH_USER:$SSH_USER $SSH_DIR/known_hosts
+ssh-keyscan -H $DEPLOY_HOST >> $SSH_DIR/known_hosts 2>/dev/null
 
 # Пробуем подключиться
 if ! ssh -o StrictHostKeyChecking=no -i $SSH_DIR/deploy-key -v $SSH_USER@$DEPLOY_HOST "echo 'SSH connection successful'" 2>&1; then
