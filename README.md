@@ -52,16 +52,9 @@ cp .env.example .env
 
 ## Переменные окружения
 
-В файле `.env` необходимо указать:
-```env
-TELEGRAM_TOKEN=your_telegram_bot_token
-GITLAB_URL=your_gitlab_url
-GITLAB_TOKEN=your_gitlab_token
-GITLAB_PROJECT_USERS_API_ID=your_project_id
-GITLAB_PROJECT_DOCUMENTS_API_ID=your_project_id
-GITLAB_PROJECT_DASHBOARD_UI_ID=your_project_id
-GITLAB_PROJECT_DEPLOY_APP_ID=your_project_id
-ALLOWED_USERS=username1,username2
+Скопировать файл `.env.example` и актуализировать:
+```bash
+cp .env.example .env
 ```
 
 ## Деплой

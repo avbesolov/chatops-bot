@@ -9,7 +9,6 @@ import gitlab
 from loguru import logger
 import sys
 from typing import Dict, Set
-from telegram.ext import Application
 
 # Загрузка переменных окружения
 load_dotenv()
@@ -320,7 +319,11 @@ def list_projects(update: Update, context: CallbackContext):
 
 def list_pipelines(update: Update, context: CallbackContext) -> None:
     """Показать список активных пайплайнов"""
-    if not check_user_access(update.effective_user.username):
+    user_id = update.effective_user.id
+    logger.info(f"User {user_id} requested active pipelines list")
+
+    if user_id not in ALLOWED_USERS:
+        logger.warning(f"Unauthorized list pipelines attempt from user {user_id}")
         update.message.reply_text("У вас нет доступа к этому боту.")
         return
 
@@ -329,16 +332,17 @@ def list_pipelines(update: Update, context: CallbackContext) -> None:
         return
 
     message = "📊 Активные пайплайны:\n\n"
-    for project_name, pipeline_id in active_pipelines.items():
-        status = pipeline_statuses.get(pipeline_id, "unknown")
-        status_emoji = {
-            "running": "🔄",
-            "success": "✅",
-            "failed": "❌",
-            "canceled": "⏹️",
-            "unknown": "❓"
-        }.get(status, "❓")
-        message += f"{status_emoji} {project_name} (ID: {pipeline_id})\n"
+    for project_key, pipelines in active_pipelines.items():
+        project_name = AVAILABLE_PROJECTS.get(project_key, project_key)
+        for pipeline_id, status in pipelines.items():
+            status_emoji = {
+                "running": "🔄",
+                "success": "✅",
+                "failed": "❌",
+                "canceled": "⏹️",
+                "unknown": "❓"
+            }.get(status, "❓")
+            message += f"{status_emoji} {project_name} (ID: {pipeline_id})\n"
 
     update.message.reply_text(message)
 
@@ -414,28 +418,36 @@ def main() -> None:
     os.makedirs("logs", exist_ok=True)
     logger.info("Starting bot...")
 
-    # Создаем бота и передаем ему токен
-    application = Application.builder().token(os.getenv('TELEGRAM_TOKEN')).build()
+    # Получаем токен из переменных окружения
+    token = os.getenv('TELEGRAM_TOKEN')
+
+    # Создаем updater
+    updater = Updater(token, use_context=True)
+
+    # Получаем dispatcher для регистрации обработчиков
+    dispatcher = updater.dispatcher
 
     # Добавляем обработчики команд
-    application.add_handler(CommandHandler("start", start))
-    application.add_handler(CommandHandler("deploy", deploy))
-    application.add_handler(CommandHandler("redeploy", redeploy))
-    application.add_handler(CommandHandler("stop_pipeline", stop_pipeline))
-    application.add_handler(CommandHandler("projects", list_projects))
-    application.add_handler(CommandHandler("list", list_pipelines))
+    dispatcher.add_handler(CommandHandler("start", start))
+    dispatcher.add_handler(CommandHandler("deploy", deploy))
+    dispatcher.add_handler(CommandHandler("redeploy", redeploy))
+    dispatcher.add_handler(CommandHandler("stop_pipeline", stop_pipeline))
+    dispatcher.add_handler(CommandHandler("projects", list_projects))
+    dispatcher.add_handler(CommandHandler("list", list_pipelines))
 
     # Добавляем обработчики callback-запросов
-    application.add_handler(CallbackQueryHandler(deploy_callback, pattern="^deploy_"))
-    application.add_handler(CallbackQueryHandler(stop_pipeline_callback, pattern="^stop_"))
-    application.add_handler(CallbackQueryHandler(redeploy_callback, pattern="^redeploy_"))
+    dispatcher.add_handler(CallbackQueryHandler(deploy_callback, pattern="^deploy_"))
+    dispatcher.add_handler(CallbackQueryHandler(stop_pipeline_callback, pattern="^stop_"))
+    dispatcher.add_handler(CallbackQueryHandler(redeploy_callback, pattern="^redeploy_"))
 
     # Запускаем поток для проверки статуса пайплайнов
-    status_thread = threading.Thread(target=check_pipeline_status, args=(application,), daemon=True)
+    status_thread = threading.Thread(target=check_pipeline_status, args=(updater,), daemon=True)
     status_thread.start()
 
+    # Запускаем бота
+    updater.start_polling()
     logger.success("Bot started successfully")
-    application.run_polling(allowed_updates=Update.ALL_TYPES)
+    updater.idle()
 
 if __name__ == '__main__':
     main()
