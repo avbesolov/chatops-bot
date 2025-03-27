@@ -27,14 +27,20 @@ fi
 echo "Debug: First line of decoded key:"
 head -n 1 /home/$DEPLOY_USER/.ssh/deploy-key
 
-# Проверяем формат ключа
-if ! ssh-keygen -l -f /home/$DEPLOY_USER/.ssh/deploy-key >/dev/null 2>&1; then
+# Проверяем права доступа
+chmod 600 /home/$DEPLOY_USER/.ssh/deploy-key
+
+# Проверяем формат ключа с выводом ошибок
+echo "Debug: Running ssh-keygen -l check..."
+ssh-keygen -l -f /home/$DEPLOY_USER/.ssh/deploy-key 2>&1 || {
     echo "Error: Invalid SSH key format"
     echo "Debug: Key format check failed"
+    echo "Debug: Key file permissions:"
+    ls -l /home/$DEPLOY_USER/.ssh/deploy-key
+    echo "Debug: Key file content (first 3 lines):"
+    head -n 3 /home/$DEPLOY_USER/.ssh/deploy-key
     exit 1
-fi
-
-chmod 600 /home/$DEPLOY_USER/.ssh/deploy-key
+}
 
 # Добавляем ключ хоста
 ssh-keyscan -H $DEPLOY_HOST >> /home/$DEPLOY_USER/.ssh/known_hosts 2>/dev/null
