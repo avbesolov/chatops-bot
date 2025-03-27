@@ -1,13 +1,35 @@
 #!/bin/sh
 
+# Проверяем наличие необходимых переменных окружения
+if [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_KEY" ]; then
+    echo "Error: Required environment variables are not set"
+    echo "Please set: DEPLOY_USER, DEPLOY_HOST, DEPLOY_KEY"
+    exit 1
+fi
+
+# Создаем директорию .ssh
 mkdir -p /home/$DEPLOY_USER/.ssh
 chmod 700 /home/$DEPLOY_USER/.ssh
 
+# Декодируем и сохраняем ключ
 echo "$DEPLOY_KEY" | base64 -d > /home/$DEPLOY_USER/.ssh/deploy-key
+if [ $? -ne 0 ]; then
+    echo "Error: Failed to decode SSH key"
+    exit 1
+fi
+
+# Проверяем формат ключа
+if ! ssh-keygen -l -f /home/$DEPLOY_USER/.ssh/deploy-key >/dev/null 2>&1; then
+    echo "Error: Invalid SSH key format"
+    exit 1
+fi
+
 chmod 600 /home/$DEPLOY_USER/.ssh/deploy-key
 
+# Добавляем ключ хоста
 ssh-keyscan -H $DEPLOY_HOST >> /home/$DEPLOY_USER/.ssh/known_hosts 2>/dev/null
 
+# Пробуем подключиться
 if ! ssh -o StrictHostKeyChecking=no -i /home/$DEPLOY_USER/.ssh/deploy-key -v $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'" 2>&1; then
     echo "Error: Failed to connect to deploy host"
     echo "Please check:"
