@@ -7,13 +7,13 @@ if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ]; then
 fi
 
 # Проверяем наличие Docker на удаленном хосте
-if ssh $DEPLOY_USER@$DEPLOY_HOST "command -v docker >/dev/null 2>&1"; then
+if ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "command -v docker >/dev/null 2>&1"; then
     echo "Docker is already installed on the remote host"
 else
     echo "Installing Docker on the remote host..."
 
     # Устанавливаем Docker
-    ssh $DEPLOY_USER@$DEPLOY_HOST '
+    ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST '
         # Удаляем старые версии Docker если они есть
         sudo apt-get remove -y docker docker-engine docker.io containerd runc || true
 
@@ -50,7 +50,7 @@ else
 fi
 
 # Проверяем работу Docker
-if ! ssh $DEPLOY_USER@$DEPLOY_HOST "docker --version"; then
+if ! ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "docker --version"; then
     echo "Error: Docker installation failed"
     exit 1
 fi
