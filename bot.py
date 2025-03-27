@@ -41,8 +41,8 @@ ALLOWED_USERS = [int(id) for id in os.getenv('ALLOWED_USERS', '').split(',') if 
 AVAILABLE_PROJECTS = {
     'users-api': 'Users API Service',
     'documents-api': 'Documents API Service',
-    'dashboard-ui': 'Dashboard UI Application',
-    'deploy-app': 'Deployment Application'
+    'dashboard-ui': 'Dashboard UI Service',
+    'deploy-app': 'Deploy Application'
 }
 
 # Загрузка ID проектов из переменных окружения
