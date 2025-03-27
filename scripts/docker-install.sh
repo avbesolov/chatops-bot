@@ -7,25 +7,25 @@ if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ]; then
 fi
 
 # Используем тот же ключ, что и в prepare-deploy-host.sh
-if [ ! -f ~/.ssh/deploy-key ]; then
+if [ ! -f /root/.ssh/deploy-key ]; then
     echo "Error: SSH key not found. Please run prepare-deploy-host.sh first"
     exit 1
 fi
 
 # Проверяем SSH подключение перед установкой Docker
-if ! ssh $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
+if ! ssh -i /root/.ssh/deploy-key $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
     echo "Error: Failed to connect to deploy host"
     exit 1
 fi
 
 # Проверяем наличие Docker на удаленном хосте
-if ssh $DEPLOY_USER@$DEPLOY_HOST "command -v docker >/dev/null 2>&1"; then
+if ssh -i /root/.ssh/deploy-key $DEPLOY_USER@$DEPLOY_HOST "command -v docker >/dev/null 2>&1"; then
     echo "Docker is already installed on the remote host"
 else
     echo "Installing Docker on the remote host..."
 
     # Устанавливаем Docker
-    ssh $DEPLOY_USER@$DEPLOY_HOST '
+    ssh -i /root/.ssh/deploy-key $DEPLOY_USER@$DEPLOY_HOST '
         # Удаляем старые версии Docker если они есть
         sudo apt-get remove -y docker docker-engine docker.io containerd runc || true
 
@@ -62,7 +62,7 @@ else
 fi
 
 # Проверяем работу Docker
-if ! ssh $DEPLOY_USER@$DEPLOY_HOST "docker --version"; then
+if ! ssh -i /root/.ssh/deploy-key $DEPLOY_USER@$DEPLOY_HOST "docker --version"; then
     echo "Error: Docker installation failed"
     exit 1
 fi
