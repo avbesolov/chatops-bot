@@ -8,7 +8,7 @@ chmod 600 ~/.ssh/deploy-key
 
 ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts 2>/dev/null
 
-if ! ssh -i ~/.ssh/deploy-key $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
+if ! ssh -i ~/.ssh/deploy-key -v $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'" 2>&1; then
     echo "Error: Failed to connect to deploy host"
     echo "Please check:"
     echo "1. The key is correctly added to authorized_keys on the server"
@@ -17,4 +17,4 @@ if ! ssh -i ~/.ssh/deploy-key $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection su
     exit 1
 fi
 
-echo "Deploy host preparation completed successfully!"
+echo "Deploy host preparation completed successfully"
