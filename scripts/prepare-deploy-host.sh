@@ -7,15 +7,29 @@ if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_KEY" ]; then
     exit 1
 fi
 
-# Получаем текущего пользователя
-CURRENT_USER=$(whoami)
-SSH_DIR="/home/$CURRENT_USER/.ssh"
+# Определяем пользователя
+if [ -n "$DEPLOY_USER" ]; then
+    SSH_USER="$DEPLOY_USER"
+else
+    SSH_USER=$(whoami)
+fi
+
+# Проверяем, не запущен ли скрипт от root
+if [ "$SSH_USER" = "root" ]; then
+    echo "Error: Script cannot be run as root"
+    echo "Please run as user: abesolov"
+    exit 1
+fi
+
+SSH_DIR="/home/$SSH_USER/.ssh"
 
 # Создаем директорию .ssh
 mkdir -p $SSH_DIR
 chmod 700 $SSH_DIR
 
 # Отладочная информация
+echo "Debug: Using SSH user: $SSH_USER"
+echo "Debug: SSH directory: $SSH_DIR"
 echo "Debug: Checking DEPLOY_KEY length: ${#DEPLOY_KEY}"
 echo "Debug: First 50 chars of DEPLOY_KEY: ${DEPLOY_KEY:0:50}"
 
@@ -50,7 +64,7 @@ ssh-keygen -l -f $SSH_DIR/deploy-key 2>&1 || {
 ssh-keyscan -H $DEPLOY_HOST >> $SSH_DIR/known_hosts 2>/dev/null
 
 # Пробуем подключиться
-if ! ssh -o StrictHostKeyChecking=no -i $SSH_DIR/deploy-key -v $CURRENT_USER@$DEPLOY_HOST "echo 'SSH connection successful'" 2>&1; then
+if ! ssh -o StrictHostKeyChecking=no -i $SSH_DIR/deploy-key -v $SSH_USER@$DEPLOY_HOST "echo 'SSH connection successful'" 2>&1; then
     echo "Error: Failed to connect to deploy host"
     echo "Please check:"
     echo "1. The key is correctly added to authorized_keys on the server"
