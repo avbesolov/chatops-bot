@@ -10,6 +10,7 @@ fi
 # Создаем директорию .ssh
 mkdir -p /home/$DEPLOY_USER/.ssh
 chmod 700 /home/$DEPLOY_USER/.ssh
+chown $DEPLOY_USER:$DEPLOY_USER /home/$DEPLOY_USER/.ssh
 
 # Отладочная информация
 echo "Debug: Checking DEPLOY_KEY length: ${#DEPLOY_KEY}"
@@ -23,12 +24,13 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
+# Устанавливаем правильные права и владельца
+chmod 600 /home/$DEPLOY_USER/.ssh/deploy-key
+chown $DEPLOY_USER:$DEPLOY_USER /home/$DEPLOY_USER/.ssh/deploy-key
+
 # Проверяем содержимое декодированного ключа
 echo "Debug: First line of decoded key:"
 head -n 1 /home/$DEPLOY_USER/.ssh/deploy-key
-
-# Проверяем права доступа
-chmod 600 /home/$DEPLOY_USER/.ssh/deploy-key
 
 # Проверяем формат ключа с выводом ошибок
 echo "Debug: Running ssh-keygen -l check..."
@@ -44,6 +46,7 @@ ssh-keygen -l -f /home/$DEPLOY_USER/.ssh/deploy-key 2>&1 || {
 
 # Добавляем ключ хоста
 ssh-keyscan -H $DEPLOY_HOST >> /home/$DEPLOY_USER/.ssh/known_hosts 2>/dev/null
+chown $DEPLOY_USER:$DEPLOY_USER /home/$DEPLOY_USER/.ssh/known_hosts
 
 # Пробуем подключиться
 if ! ssh -o StrictHostKeyChecking=no -i /home/$DEPLOY_USER/.ssh/deploy-key -v $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'" 2>&1; then
