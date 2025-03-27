@@ -11,16 +11,26 @@ fi
 mkdir -p /home/$DEPLOY_USER/.ssh
 chmod 700 /home/$DEPLOY_USER/.ssh
 
+# Отладочная информация
+echo "Debug: Checking DEPLOY_KEY length: ${#DEPLOY_KEY}"
+echo "Debug: First 50 chars of DEPLOY_KEY: ${DEPLOY_KEY:0:50}"
+
 # Декодируем и сохраняем ключ
 echo "$DEPLOY_KEY" | base64 -d > /home/$DEPLOY_USER/.ssh/deploy-key
 if [ $? -ne 0 ]; then
     echo "Error: Failed to decode SSH key"
+    echo "Debug: base64 decode failed"
     exit 1
 fi
+
+# Проверяем содержимое декодированного ключа
+echo "Debug: First line of decoded key:"
+head -n 1 /home/$DEPLOY_USER/.ssh/deploy-key
 
 # Проверяем формат ключа
 if ! ssh-keygen -l -f /home/$DEPLOY_USER/.ssh/deploy-key >/dev/null 2>&1; then
     echo "Error: Invalid SSH key format"
+    echo "Debug: Key format check failed"
     exit 1
 fi
 
