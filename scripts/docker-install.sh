@@ -6,8 +6,14 @@ if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ]; then
     exit 1
 fi
 
+# Используем тот же ключ, что и в prepare-deploy-host.sh
+if [ ! -f ~/.ssh/deploy-key ]; then
+    echo "Error: SSH key not found. Please run prepare-deploy-host.sh first"
+    exit 1
+fi
+
 # Проверяем SSH подключение перед установкой Docker
-if ! ssh -o BatchMode=yes -o ConnectTimeout=5 $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
+if ! ssh $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
     echo "Error: Failed to connect to deploy host"
     exit 1
 fi
