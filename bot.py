@@ -327,22 +327,40 @@ def list_pipelines(update: Update, context: CallbackContext) -> None:
         update.message.reply_text("У вас нет доступа к этому боту.")
         return
 
-    if not active_pipelines:
+    keyboard = []
+    for project_key, project_name in AVAILABLE_PROJECTS.items():
+        gitlab_project_id = PROJECT_IDS.get(project_key)
+        if gitlab_project_id:
+            try:
+                project = gl.projects.get(gitlab_project_id)
+                pipelines = project.pipelines.list(status='running')
+                if pipelines:
+                    for pipeline in pipelines:
+                        keyboard.append([
+                            InlineKeyboardButton(
+                                f"{project_name} - Pipeline #{pipeline.id}",
+                                callback_data=f"stop_{project_key}_{pipeline.id}"
+                            )
+                        ])
+            except Exception as e:
+                logger.error(f"Error fetching pipelines for {project_name}: {str(e)}")
+
+    if not keyboard:
         update.message.reply_text("Нет запущенных пайплайнов.")
         return
 
     message = "📊 Активные пайплайны:\n\n"
-    for project_key, pipelines in active_pipelines.items():
-        project_name = AVAILABLE_PROJECTS.get(project_key, project_key)
-        for pipeline_id, status in pipelines.items():
-            status_emoji = {
-                "running": "🔄",
-                "success": "✅",
-                "failed": "❌",
-                "canceled": "⏹️",
-                "unknown": "❓"
-            }.get(status, "❓")
-            message += f"{status_emoji} {project_name} (ID: {pipeline_id})\n"
+    for project_key, project_name in AVAILABLE_PROJECTS.items():
+        gitlab_project_id = PROJECT_IDS.get(project_key)
+        if gitlab_project_id:
+            try:
+                project = gl.projects.get(gitlab_project_id)
+                pipelines = project.pipelines.list(status='running')
+                if pipelines:
+                    for pipeline in pipelines:
+                        message += f"🔄 {project_name} (ID: {pipeline.id})\n"
+            except Exception as e:
+                logger.error(f"Error fetching pipelines for {project_name}: {str(e)}")
 
     update.message.reply_text(message)
 
