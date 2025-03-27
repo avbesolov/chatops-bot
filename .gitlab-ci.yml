@@ -1,0 +1,21 @@
+stages:
+  - deploy
+
+variables:
+  DOCKER_HOST: tcp://${DEPLOY_HOST}:2375
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+  DOCKER_TLS_VERIFY: 0
+
+deploy-bot:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh-client make
+    - chmod +x ./scripts/*
+    - ./scripts/prepare-deploy-host.sh
+    - ./scripts/docker-install.sh
+  script:
+    - make deploy
+  tags:
+    - executor
