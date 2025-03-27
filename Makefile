@@ -7,8 +7,18 @@ check-env:
 		exit 1; \
 	fi
 
+prepare-env:
+	@echo "TELEGRAM_TOKEN=\"${TELEGRAM_TOKEN}\"" >> .env
+	@echo "GITLAB_URL=\"${GITLAB_URL}\"" >> .env
+	@echo "GITLAB_TOKEN=\"${GITLAB_TOKEN}\"" >> .env
+	@echo "GITLAB_PROJECT_USERS_API_ID=\"${GITLAB_PROJECT_USERS_API_ID}\"" >> .env
+	@echo "GITLAB_PROJECT_DOCUMENTS_API_ID=\"${GITLAB_PROJECT_DOCUMENTS_API_ID}\"" >> .env
+	@echo "GITLAB_PROJECT_DASHBOARD_UI_ID=\"${GITLAB_PROJECT_DASHBOARD_UI_ID}\"" >> .env
+	@echo "GITLAB_PROJECT_DEPLOY_APP_ID=\"${GITLAB_PROJECT_DEPLOY_APP_ID}\"" >> .env
+	@echo "ALLOWED_USERS=\"${ALLOWED_USERS}\"" >> .env
+
 # Копируем файлы на сервер
-copy-files: check-env
+copy-files: check-env prepare-env
 	scp -r .env docker-compose.yml Dockerfile $(DEPLOY_USER)@$(DEPLOY_HOST):~/chatops-bot/
 	scp -r bot.py requirements.txt $(DEPLOY_USER)@$(DEPLOY_HOST):~/chatops-bot/
 
