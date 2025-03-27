@@ -19,12 +19,12 @@ prepare-env:
 
 # Копируем файлы на сервер
 copy-files: check-env prepare-env
-	scp -r .env docker-compose.yml Dockerfile $(DEPLOY_USER)@$(DEPLOY_HOST):~/chatops-bot/
-	scp -r bot.py requirements.txt $(DEPLOY_USER)@$(DEPLOY_HOST):~/chatops-bot/
+	scp -i ~/.ssh/deploy-key -r .env docker-compose.yml Dockerfile $(DEPLOY_USER)@$(DEPLOY_HOST):~/chatops-bot/
+	scp -i ~/.ssh/deploy-key -r bot.py requirements.txt $(DEPLOY_USER)@$(DEPLOY_HOST):~/chatops-bot/
 
 # Запускаем деплой на сервере
 deploy: copy-files
-	ssh $(DEPLOY_USER)@$(DEPLOY_HOST) 'cd ~/chatops-bot && \
+	ssh -i ~/.ssh/deploy-key $(DEPLOY_USER)@$(DEPLOY_HOST) 'cd ~/chatops-bot && \
 		docker-compose down || true && \
 		docker-compose build --no-cache && \
 		docker-compose up -d && \
