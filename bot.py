@@ -9,6 +9,7 @@ import gitlab
 from loguru import logger
 import sys
 from typing import Dict, Set
+from telegram.ext import Application
 
 # Загрузка переменных окружения
 load_dotenv()
@@ -407,41 +408,34 @@ def check_pipeline_status(updater: Updater):
 
         time.sleep(30)  # Проверяем каждые 30 секунд
 
-def main():
+def main() -> None:
     """Запуск бота"""
     # Создаем директорию для логов, если её нет
     os.makedirs("logs", exist_ok=True)
-
-    # Получаем токен из переменных окружения
-    token = os.getenv('TELEGRAM_TOKEN')
     logger.info("Starting bot...")
 
-    # Создаем updater
-    updater = Updater(token, use_context=True)
-
-    # Получаем dispatcher для регистрации обработчиков
-    dispatcher = updater.dispatcher
+    # Создаем бота и передаем ему токен
+    application = Application.builder().token(os.getenv('TELEGRAM_TOKEN')).build()
 
     # Добавляем обработчики команд
-    dispatcher.add_handler(CommandHandler("start", start))
-    dispatcher.add_handler(CommandHandler("deploy", deploy))
-    dispatcher.add_handler(CommandHandler("redeploy", redeploy))
-    dispatcher.add_handler(CommandHandler("stop_pipeline", stop_pipeline))
-    dispatcher.add_handler(CommandHandler("projects", list_projects))
-    dispatcher.add_handler(CommandHandler("list", list_pipelines))
-    dispatcher.add_handler(CallbackQueryHandler(deploy_callback, pattern="^deploy_"))
-    dispatcher.add_handler(CallbackQueryHandler(stop_pipeline_callback, pattern="^stop_"))
-    dispatcher.add_handler(CallbackQueryHandler(redeploy_callback, pattern="^redeploy_"))
+    application.add_handler(CommandHandler("start", start))
+    application.add_handler(CommandHandler("deploy", deploy))
+    application.add_handler(CommandHandler("redeploy", redeploy))
+    application.add_handler(CommandHandler("stop_pipeline", stop_pipeline))
+    application.add_handler(CommandHandler("projects", list_projects))
+    application.add_handler(CommandHandler("list", list_pipelines))
 
-    # Запускаем бота
-    updater.start_polling()
+    # Добавляем обработчики callback-запросов
+    application.add_handler(CallbackQueryHandler(deploy_callback, pattern="^deploy_"))
+    application.add_handler(CallbackQueryHandler(stop_pipeline_callback, pattern="^stop_"))
+    application.add_handler(CallbackQueryHandler(redeploy_callback, pattern="^redeploy_"))
 
     # Запускаем поток для проверки статуса пайплайнов
-    status_thread = threading.Thread(target=check_pipeline_status, args=(updater,), daemon=True)
+    status_thread = threading.Thread(target=check_pipeline_status, args=(application,), daemon=True)
     status_thread.start()
 
     logger.success("Bot started successfully")
-    updater.idle()
+    application.run_polling(allowed_updates=Update.ALL_TYPES)
 
 if __name__ == '__main__':
     main()
