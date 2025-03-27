@@ -3,7 +3,7 @@ import logging
 import threading
 import time
 from dotenv import load_dotenv
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, BotCommandScopeDefault
 from telegram.ext import Updater, CommandHandler, CallbackQueryHandler, CallbackContext
 import gitlab
 from loguru import logger
@@ -74,9 +74,10 @@ def start(update: Update, context: CallbackContext):
         ('deploy', 'Запустить деплой проекта'),
         ('redeploy', 'Перезапустить деплой проекта'),
         ('stop_pipeline', 'Остановить пайплайн'),
-        ('projects', 'Показать список доступных проектов')
+        ('projects', 'Показать список доступных проектов'),
+        ('list', 'Показать список активных пайплайнов')
     ]
-    context.bot.set_my_commands(commands)
+    context.bot.set_my_commands(commands, scope=BotCommandScopeDefault())
 
     update.message.reply_text(
         "Привет! Я бот для управления деплоями в GitLab.\n"
@@ -84,7 +85,8 @@ def start(update: Update, context: CallbackContext):
         "/deploy - Запустить деплой проекта (выберите проект из списка)\n"
         "/redeploy - Перезапустить деплой проекта (выберите проект из списка)\n"
         "/stop_pipeline - Остановить пайплайн (выберите из списка)\n"
-        "/projects - Показать список доступных проектов"
+        "/projects - Показать список доступных проектов\n"
+        "/list - Показать список активных пайплайнов"
     )
 
 def deploy(update: Update, context: CallbackContext):
@@ -315,6 +317,30 @@ def list_projects(update: Update, context: CallbackContext):
         logger.error(f"Error listing projects: {str(e)}")
         update.message.reply_text(f"❌ Ошибка при получении списка проектов: {str(e)}")
 
+def list_pipelines(update: Update, context: CallbackContext) -> None:
+    """Показать список активных пайплайнов"""
+    if not check_user_access(update.effective_user.username):
+        update.message.reply_text("У вас нет доступа к этому боту.")
+        return
+
+    if not active_pipelines:
+        update.message.reply_text("Нет активных пайплайнов.")
+        return
+
+    message = "📊 Активные пайплайны:\n\n"
+    for project_name, pipeline_id in active_pipelines.items():
+        status = pipeline_statuses.get(pipeline_id, "unknown")
+        status_emoji = {
+            "running": "🔄",
+            "success": "✅",
+            "failed": "❌",
+            "canceled": "⏹️",
+            "unknown": "❓"
+        }.get(status, "❓")
+        message += f"{status_emoji} {project_name} (ID: {pipeline_id})\n"
+
+    update.message.reply_text(message)
+
 def check_pipeline_status(updater: Updater):
     """Функция для периодической проверки статуса пайплайнов"""
     while True:
@@ -402,6 +428,7 @@ def main():
     dispatcher.add_handler(CommandHandler("redeploy", redeploy))
     dispatcher.add_handler(CommandHandler("stop_pipeline", stop_pipeline))
     dispatcher.add_handler(CommandHandler("projects", list_projects))
+    dispatcher.add_handler(CommandHandler("list", list_pipelines))
     dispatcher.add_handler(CallbackQueryHandler(deploy_callback, pattern="^deploy_"))
     dispatcher.add_handler(CallbackQueryHandler(stop_pipeline_callback, pattern="^stop_"))
     dispatcher.add_handler(CallbackQueryHandler(redeploy_callback, pattern="^redeploy_"))
