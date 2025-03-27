@@ -15,10 +15,15 @@ echo "$DEPLOY_KEY" > ~/.ssh/id_rsa
 chmod 600 ~/.ssh/id_rsa
 
 # Добавляем хост в known_hosts без проверки
-ssh-keyscan -H -o StrictHostKeyChecking=no $DEPLOY_HOST >> ~/.ssh/known_hosts
+ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
+
+# Отладочная информация
+echo "Testing SSH connection to $DEPLOY_USER@$DEPLOY_HOST"
+echo "SSH key content (first line):"
+head -n 1 ~/.ssh/id_rsa
 
 # Проверяем подключение
-if ! ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
+if ! ssh -v -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
     echo "Error: Failed to connect to deploy host"
     exit 1
 fi
