@@ -1,31 +1,14 @@
 #!/bin/sh
 
-# Проверяем наличие переменных окружения
-if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_KEY" ]; then
-    echo "Error: Required environment variables are not set"
-    exit 1
-fi
-
-# Создаем директорию для SSH ключа
 mkdir -p ~/.ssh
 chmod 700 ~/.ssh
 
-# Записываем SSH ключ
-echo "$DEPLOY_KEY" > ~/.ssh/deploy-key
+echo "$DEPLOY_KEY" | base64 -d > ~/.ssh/deploy-key
 chmod 600 ~/.ssh/deploy-key
 
-# Добавляем хост в known_hosts без проверки
-ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
+ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts 2>/dev/null
 
-# Запускаем ssh-agent и добавляем ключ
-eval $(ssh-agent -s)
-ssh-add ~/.ssh/deploy-key
-
-# Создаем конфигурацию SSH
-echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
-
-# Проверяем подключение
-if ! ssh -o BatchMode=yes -o ConnectTimeout=5 $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
+if ! ssh -i ~/.ssh/deploy-key $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
     echo "Error: Failed to connect to deploy host"
     echo "Please check:"
     echo "1. The key is correctly added to authorized_keys on the server"
@@ -34,4 +17,4 @@ if ! ssh -o BatchMode=yes -o ConnectTimeout=5 $DEPLOY_USER@$DEPLOY_HOST "echo 'S
     exit 1
 fi
 
-echo "Deploy host preparation completed successfully"
+echo "Deploy host preparation completed successfully!"
