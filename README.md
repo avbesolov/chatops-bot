@@ -78,12 +78,12 @@ make deploy
 
 ### CI/CD Деплой
 
-Деплой автоматически выполняется через GitLab CI/CD при пуше в ветку `main`.
+Деплой выполняется автоматически через GitLab CI/CD при пуше в ветку `main`.
 
 В настройках CI/CD GitLab (Settings -> CI/CD -> Variables) должны быть указаны следующие переменные:
-- `TELEGRAM_TOKEN`
+- `TELEGRAM_TOKEN` - должна быть зашифрована в `base64`
 - `GITLAB_URL`
-- `GITLAB_TOKEN`
+- `GITLAB_TOKEN` - должна быть зашифрована в `base64`
 - `GITLAB_PROJECT_USERS_API_ID`
 - `GITLAB_PROJECT_DOCUMENTS_API_ID`
 - `GITLAB_PROJECT_DASHBOARD_UI_ID`
