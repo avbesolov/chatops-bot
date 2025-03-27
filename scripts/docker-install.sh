@@ -7,20 +7,19 @@ if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ]; then
 fi
 
 # Проверяем SSH подключение перед установкой Docker
-echo "Testing SSH connection to $DEPLOY_USER@$DEPLOY_HOST"
-if ! ssh -v -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
+if ! ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -i ~/.ssh/id_ed25519 $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
     echo "Error: Failed to connect to deploy host"
     exit 1
 fi
 
 # Проверяем наличие Docker на удаленном хосте
-if ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "command -v docker >/dev/null 2>&1"; then
+if ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_ed25519 $DEPLOY_USER@$DEPLOY_HOST "command -v docker >/dev/null 2>&1"; then
     echo "Docker is already installed on the remote host"
 else
     echo "Installing Docker on the remote host..."
 
     # Устанавливаем Docker
-    ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST '
+    ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_ed25519 $DEPLOY_USER@$DEPLOY_HOST '
         # Удаляем старые версии Docker если они есть
         sudo apt-get remove -y docker docker-engine docker.io containerd runc || true
 
@@ -57,7 +56,7 @@ else
 fi
 
 # Проверяем работу Docker
-if ! ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "docker --version"; then
+if ! ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_ed25519 $DEPLOY_USER@$DEPLOY_HOST "docker --version"; then
     echo "Error: Docker installation failed"
     exit 1
 fi

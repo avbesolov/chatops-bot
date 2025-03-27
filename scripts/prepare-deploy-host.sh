@@ -11,19 +11,14 @@ mkdir -p ~/.ssh
 chmod 700 ~/.ssh
 
 # Записываем SSH ключ
-echo "$DEPLOY_KEY" > ~/.ssh/id_rsa
-chmod 600 ~/.ssh/id_rsa
+echo "$DEPLOY_KEY" > ~/.ssh/id_ed25519
+chmod 600 ~/.ssh/id_ed25519
 
 # Добавляем хост в known_hosts без проверки
 ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
 
-# Отладочная информация
-echo "Testing SSH connection to $DEPLOY_USER@$DEPLOY_HOST"
-echo "SSH key content (first line):"
-head -n 1 ~/.ssh/id_rsa
-
 # Проверяем подключение
-if ! ssh -v -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
+if ! ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=no -i ~/.ssh/id_ed25519 $DEPLOY_USER@$DEPLOY_HOST "echo 'SSH connection successful'"; then
     echo "Error: Failed to connect to deploy host"
     exit 1
 fi
