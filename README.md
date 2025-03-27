@@ -1,15 +1,32 @@
 # ChatOps Bot для GitLab
 
-Telegram бот для управления деплоями и пайплайнами в GitLab.
+Telegram бот для управления пайплайнами GitLab через чат.
+
+## Содержание
+
+- [Возможности](#возможности)
+- [Команды бота](#команды-бота)
+- [Установка](#установка)
+- [Переменные окружения](#переменные-окружения)
+- [Деплой](#деплой)
+  - [Локальный деплой](#локальный-деплой)
+  - [CI/CD Деплой](#cicd-деплой)
 
 ## Возможности
 
-- Запуск деплоя проектов
-- Перезапуск деплоя
-- Остановка пайплайнов
-- Просмотр списка доступных проектов
-- Отслеживание статуса пайплайнов
-- Уведомления об изменении статуса пайплайнов
+- 🔄 Управление деплоями проектов
+- 🚀 Запуск и перезапуск пайплайнов
+- ⏹️ Остановка пайплайнов
+- 📊 Отслеживание статуса пайплайнов
+- 🔔 Уведомления об изменениях статуса
+
+## Команды бота
+
+- `/start` - Начать работу с ботом
+- `/deploy` - Запустить деплой проекта
+- `/redeploy` - Перезапустить деплой проекта
+- `/stop_pipeline` - Остановить пайплайн
+- `/projects` - Показать список доступных проектов
 
 ## Установка
 
@@ -19,134 +36,64 @@ git clone <repository-url>
 cd chatops-bot
 ```
 
-2. Создайте виртуальное окружение и активируйте его:
+2. Создайте виртуальное окружение и установите зависимости:
 ```bash
-python -m venv venv
-source venv/bin/activate  # для Linux/Mac
-# или
-.\venv\Scripts\activate  # для Windows
+uv venv
+source .venv/bin/activate
+uv pip install -r requirements.txt
 ```
 
-3. Установите зависимости:
-```bash
-pip install -r requirements.txt
-```
-
-4. Создайте файл `.env` на основе `.env.example` и заполните необходимые переменные:
+3. Создайте файл `.env` на основе `.env.example` и заполните переменные:
 ```bash
 cp .env.example .env
 ```
 
-5. Запустите бота:
-```bash
-python bot.py
-```
+## Переменные окружения
 
-## Конфигурация
-
-### Переменные окружения
-
-Создайте файл `.env` со следующими переменными:
-
+В файле `.env` необходимо указать:
 ```env
-TELEGRAM_BOT_TOKEN=your_bot_token
+TELEGRAM_TOKEN=your_telegram_bot_token
 GITLAB_URL=your_gitlab_url
 GITLAB_TOKEN=your_gitlab_token
-ALLOWED_USERS=123456789,987654321
-```
-
-- `TELEGRAM_BOT_TOKEN`: токен вашего Telegram бота
-- `GITLAB_URL`: URL вашего GitLab сервера
-- `GITLAB_TOKEN`: токен доступа к GitLab API
-- `ALLOWED_USERS`: список ID пользователей Telegram, которым разрешен доступ к боту
-
-### Настройка проектов
-
-В файле `bot.py` настройте словари `AVAILABLE_PROJECTS` и `PROJECT_IDS`:
-
-```python
-AVAILABLE_PROJECTS = {
-    'users-api': 'Users API Service',
-    'documents-api': 'Documents API Service'
-}
-
-PROJECT_IDS = {
-    'users-api': '123',
-    'documents-api': '456'
-}
+GITLAB_PROJECT_USERS_API_ID=your_project_id
+GITLAB_PROJECT_DOCUMENTS_API_ID=your_project_id
+GITLAB_PROJECT_DASHBOARD_UI_ID=your_project_id
+GITLAB_PROJECT_DEPLOY_APP_ID=your_project_id
+ALLOWED_USERS=username1,username2
 ```
 
 ## Деплой
 
-### Требования к серверу
+### Локальный деплой
 
-- Ubuntu 20.04 LTS или новее
-- Минимум 1 ГБ RAM
-- Минимум 10 ГБ свободного места на диске
-- Доступ в интернет для загрузки Docker образов
-
-### Настройка CI/CD
-
-1. В настройках GitLab CI/CD добавьте следующие переменные:
-   - `DEPLOY_HOST`: IP или домен сервера
-   - `DEPLOY_USER`: пользователь для SSH-подключения
-   - `DEPLOY_KEY`: приватный SSH-ключ для подключения
-
-2. Убедитесь, что у пользователя `DEPLOY_USER` есть права sudo на сервере
-
-### Процесс деплоя
-
-1. При каждом пуше в ветку `main` запускается пайплайн деплоя
-2. CI/CD проверяет наличие Docker на сервере и устанавливает его при необходимости
-3. Копируются необходимые файлы на сервер
-4. Собирается и запускается Docker-контейнер с ботом
-5. Очищаются неиспользуемые Docker-ресурсы
-
-### Мониторинг
-
-- Логи бота доступны в директории `logs/`
-- Статус контейнера можно проверить командой:
+1. Подготовьте SSH ключ для деплоя:
 ```bash
-docker-compose ps
+ssh-keygen -t ed25519 -C "your_email@example.com" -f ~/.ssh/deploy-key
 ```
 
-- Просмотр логов:
+2. Добавьте публичный ключ на сервер деплоя:
 ```bash
-docker-compose logs -f
+ssh-copy-id -i ~/.ssh/deploy-key.pub user@deploy-host
 ```
 
-### Обновление бота
+3. Запустите деплой:
+```bash
+make deploy
+```
 
-При необходимости обновления бота:
-1. Внесите изменения в код
-2. Запустите пайплайн деплоя
-3. CI/CD автоматически обновит контейнер на сервере
+### CI/CD Деплой
 
-### Откат к предыдущей версии
+Деплой автоматически выполняется через GitLab CI/CD при пуше в ветку `main`.
 
-В случае проблем с новой версией:
-1. Вернитесь к предыдущему коммиту
-2. Запустите пайплайн деплоя
-3. CI/CD автоматически откатит изменения на сервере
-
-## Безопасность
-
-- Бот доступен только пользователям из списка `ALLOWED_USERS`
-- SSH-ключи хранятся в защищенных переменных GitLab CI/CD
-- Docker-контейнер запускается с ограниченными правами
-- Логи содержат только необходимую информацию
-
-## Поддержка
-
-При возникновении проблем:
-1. Проверьте логи в директории `logs/`
-2. Проверьте статус контейнера: `docker-compose ps`
-3. Проверьте логи контейнера: `docker-compose logs -f`
-4. Убедитесь, что все переменные окружения настроены корректно
-
-## Команды
-
-- `/start` - Начало работы с ботом
-- `/deploy` - Запуск деплоя проекта (выберите проект из списка)
-- `/stop_pipeline <project_name> <pipeline_id>` - Остановка пайплайна
-- `/projects` - Просмотр списка доступных проектов
+В настройках CI/CD GitLab (Settings -> CI/CD -> Variables) должны быть указаны следующие переменные:
+- `TELEGRAM_TOKEN`
+- `GITLAB_URL`
+- `GITLAB_TOKEN`
+- `GITLAB_PROJECT_USERS_API_ID`
+- `GITLAB_PROJECT_DOCUMENTS_API_ID`
+- `GITLAB_PROJECT_DASHBOARD_UI_ID`
+- `GITLAB_PROJECT_DEPLOY_APP_ID`
+- `ALLOWED_USERS`
+- `DEPLOY_HOST`
+- `DEPLOY_USER`
+- `DEPLOY_KEY`
