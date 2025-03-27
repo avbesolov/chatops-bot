@@ -324,7 +324,7 @@ def list_pipelines(update: Update, context: CallbackContext) -> None:
         return
 
     if not active_pipelines:
-        update.message.reply_text("Нет активных пайплайнов.")
+        update.message.reply_text("Нет запущенных пайплайнов.")
         return
 
     message = "📊 Активные пайплайны:\n\n"
