@@ -1,6 +1,6 @@
 # ChatOps Bot для GitLab
 
-Telegram бот для управления пайплайнами GitLab через чат.
+Telegram бот для управления деплоями GitLab через чат.
 
 ## Содержание
 
@@ -27,14 +27,14 @@ Telegram бот для управления пайплайнами GitLab чер
 - `/deploy` - Запустить деплой проекта
 - `/redeploy` - Перезапустить деплой проекта
 - `/stop_pipeline` - Остановить пайплайн
-- `/list` - Показать список активных пайплайнов
+- `/active_pipelines` - Показать список активных пайплайнов
 - `/projects` - Показать список доступных проектов
 
 ## Установка
 
 1. Клонируйте репозиторий:
 ```bash
-git clone <repository-url>
+git clone git@otusteam.gitlab.yandexcloud.net:devops/devops-2025-01/avbesolov/chatops-bot.git
 cd chatops-bot
 ```
 
@@ -56,6 +56,15 @@ cp .env.example .env
 ```bash
 cp .env.example .env
 ```
+
+Необходимые переменные окружения:
+- `TELEGRAM_TOKEN` - токен Telegram бота
+- `GITLAB_URL` - URL вашего GitLab сервера
+- `GITLAB_TOKEN` - токен доступа к GitLab API
+- `GITLAB_PROJECT_USERS_API_ID` - ID проекта Users API
+- `GITLAB_PROJECT_DASHBOARD_UI_ID` - ID проекта Dashboard UI
+- `GITLAB_PROJECT_DEPLOY_APP_ID` - ID проекта Deploy App
+- `ALLOWED_USERS` - список разрешенных пользователей (через запятую)
 
 ## Деплой
 
