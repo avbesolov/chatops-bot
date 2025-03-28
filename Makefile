@@ -21,7 +21,7 @@ copy-files: prepare-env-file
 
 deploy: copy-files
 	@ssh -i ~/.ssh/deploy-key $(DEPLOY_USER)@$(DEPLOY_HOST) 'cd /opt/chatops-bot && \
-		docker-compose down || true && \
-		docker-compose build --no-cache && \
-		docker-compose up -d && \
+		docker compose down || true && \
+		docker compose build --no-cache && \
+		docker compose up -d && \
 		docker system prune -f'
