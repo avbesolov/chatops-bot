@@ -11,11 +11,11 @@ prepare-env-file:
 	@echo "ALLOWED_USERS=\"${ALLOWED_USERS}\"" >> .env
 
 copy-files: prepare-env-file
-	@scp -i ~/.ssh/deploy-key -r .env docker-compose.yml Dockerfile $(DEPLOY_USER)@$(DEPLOY_HOST):~/chatops-bot/
-	@scp -i ~/.ssh/deploy-key -r bot.py requirements.txt $(DEPLOY_USER)@$(DEPLOY_HOST):~/chatops-bot/
+	@scp -i ~/.ssh/deploy-key -r .env docker-compose.yml Dockerfile $(DEPLOY_USER)@$(DEPLOY_HOST):/opt/chatops-bot/
+	@scp -i ~/.ssh/deploy-key -r bot.py requirements.txt $(DEPLOY_USER)@$(DEPLOY_HOST):/opt/chatops-bot/
 
 deploy: copy-files
-	@ssh -i ~/.ssh/deploy-key $(DEPLOY_USER)@$(DEPLOY_HOST) 'cd ~/chatops-bot && \
+	@ssh -i ~/.ssh/deploy-key $(DEPLOY_USER)@$(DEPLOY_HOST) 'cd /opt/chatops-bot && \
 		docker-compose down || true && \
 		docker-compose build --no-cache && \
 		docker-compose up -d && \
