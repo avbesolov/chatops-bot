@@ -1,4 +1,7 @@
-.PHONY: deploy
+.PHONY: deploy prepare-directory
+
+prepare-directory:
+	@ssh -i ~/.ssh/deploy-key $(DEPLOY_USER)@$(DEPLOY_HOST) 'sudo mkdir -p /opt/chatops-bot && sudo chown $(DEPLOY_USER):$(DEPLOY_USER) /opt/chatops-bot'
 
 prepare-env-file:
 	@echo "TELEGRAM_TOKEN=\"$(shell echo -n '${TELEGRAM_TOKEN}' | base64 -d)\"" >> .env
@@ -10,7 +13,7 @@ prepare-env-file:
 	@echo "GITLAB_PROJECT_DEPLOY_APP_ID=\"${GITLAB_PROJECT_DEPLOY_APP_ID}\"" >> .env
 	@echo "ALLOWED_USERS=\"${ALLOWED_USERS}\"" >> .env
 
-copy-files: prepare-env-file
+copy-files: prepare-env-file prepare-directory
 	@scp -i ~/.ssh/deploy-key -r .env docker-compose.yml Dockerfile $(DEPLOY_USER)@$(DEPLOY_HOST):/opt/chatops-bot/
 	@scp -i ~/.ssh/deploy-key -r bot.py requirements.txt $(DEPLOY_USER)@$(DEPLOY_HOST):/opt/chatops-bot/
 
