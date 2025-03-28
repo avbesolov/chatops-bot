@@ -34,6 +34,9 @@ gl = gitlab.Gitlab(
     private_token=os.getenv('GITLAB_TOKEN')
 )
 
+# URL GitLab для создания ссылок на проекты
+GITLAB_URL = os.getenv('GITLAB_URL', '').rstrip('/')
+
 # Список разрешенных пользователей (их Telegram ID)
 ALLOWED_USERS = [int(id) for id in os.getenv('ALLOWED_USERS', '').split(',') if id]
 
@@ -75,18 +78,18 @@ def start(update: Update, context: CallbackContext):
         ('redeploy', 'Перезапустить деплой проекта'),
         ('stop_pipeline', 'Остановить пайплайн'),
         ('projects', 'Показать список доступных проектов'),
-        ('list', 'Показать список активных пайплайнов')
+        ('active_pipelines', 'Показать список активных пайплайнов')
     ]
     context.bot.set_my_commands(commands, scope=BotCommandScopeDefault())
 
     update.message.reply_text(
         "Привет! Я бот для управления деплоями в GitLab.\n"
         "Доступные команды:\n"
-        "/deploy - Запустить деплой проекта (выберите проект из списка)\n"
-        "/redeploy - Перезапустить деплой проекта (выберите проект из списка)\n"
-        "/stop_pipeline - Остановить пайплайн (выберите из списка)\n"
+        "/deploy - Запустить деплой проекта\n"
+        "/redeploy - Перезапустить деплой проекта\n"
+        "/stop_pipeline - Остановить пайплайн\n"
         "/projects - Показать список доступных проектов\n"
-        "/list - Показать список активных пайплайнов"
+        "/active_pipelines - Показать список активных пайплайнов"
     )
 
 def deploy(update: Update, context: CallbackContext):
@@ -142,12 +145,16 @@ def deploy_callback(update: Update, context: CallbackContext):
             pipeline_notifications[project_key] = {}
         pipeline_notifications[project_key][pipeline.id] = query.message.chat_id
 
+        project_url = f"{GITLAB_URL}/{project.path_with_namespace}"
+        pipeline_url = f"{project_url}/-/pipelines/{pipeline.id}"
+
         query.message.reply_text(
-            f"✅ Запущен деплой проекта <b>{project_name}</b>\n"
-            f"Pipeline ID: <code>{pipeline.id}</code>\n"
+            f"✅ Запущен деплой проекта <a href='{project_url}'><b>{project_name}</b></a>\n"
+            f"Pipeline: <a href='{pipeline_url}'>{pipeline.id}</a>\n"
             f"Статус: <b>{pipeline.status}</b>\n"
             f"Вы будете получать уведомления об изменении статуса.",
-            parse_mode='HTML'
+            parse_mode='HTML',
+            disable_web_page_preview=True
         )
     except Exception as e:
         logger.error(f"Error deploying project {project_name}: {str(e)}")
@@ -286,9 +293,15 @@ def stop_pipeline_callback(update: Update, context: CallbackContext):
         pipeline = project.pipelines.get(pipeline_id)
         pipeline.cancel()
         logger.success(f"Pipeline {pipeline_id} stopped for project {project_name}")
+
+        project_url = f"{GITLAB_URL}/{project.path_with_namespace}"
+        pipeline_url = f"{project_url}/-/pipelines/{pipeline_id}"
+
         query.message.reply_text(
-            f"✅ Пайплайн <code>{pipeline_id}</code> в проекте <b>{project_name}</b> остановлен.",
-            parse_mode='HTML'
+            f"✅ Пайплайн <a href='{pipeline_url}'>{pipeline_id}</a> в проекте "
+            f"<a href='{project_url}'><b>{project_name}</b></a> остановлен.",
+            parse_mode='HTML',
+            disable_web_page_preview=True
         )
     except Exception as e:
         logger.error(f"Error stopping pipeline {pipeline_id} for project {project_name}: {str(e)}")
@@ -305,13 +318,24 @@ def list_projects(update: Update, context: CallbackContext):
         return
 
     try:
-        project_list = "\n".join([
-            f"• <b>{name}</b> (ID: <code>{PROJECT_IDS.get(id, 'Не настроен')}</code>)"
-            for id, name in AVAILABLE_PROJECTS.items()
-        ])
+        project_list = []
+        for project_id, project_name in AVAILABLE_PROJECTS.items():
+            gitlab_project_id = PROJECT_IDS.get(project_id)
+            if gitlab_project_id:
+                try:
+                    project = gl.projects.get(gitlab_project_id)
+                    project_url = f"{GITLAB_URL}/{project.path_with_namespace}"
+                    project_list.append(f"• <a href='{project_url}'>{project_name}</a> (ID: <code>{gitlab_project_id}</code>)")
+                except Exception as e:
+                    logger.error(f"Error getting project info for {project_name}: {str(e)}")
+                    project_list.append(f"• {project_name} (ID: <code>{gitlab_project_id}</code>)")
+            else:
+                project_list.append(f"• {project_name} (ID: <code>Не настроен</code>)")
+
         update.message.reply_text(
-            "📋 <b>Доступные проекты:</b>\n\n" + project_list,
-            parse_mode='HTML'
+            "📋 <b>Доступные проекты:</b>\n\n" + "\n".join(project_list),
+            parse_mode='HTML',
+            disable_web_page_preview=True
         )
     except Exception as e:
         logger.error(f"Error listing projects: {str(e)}")
@@ -358,11 +382,13 @@ def list_pipelines(update: Update, context: CallbackContext) -> None:
                 pipelines = project.pipelines.list(status='running')
                 if pipelines:
                     for pipeline in pipelines:
-                        message += f"🔄 {project_name} (ID: {pipeline.id})\n"
+                        project_url = f"{GITLAB_URL}/{project.path_with_namespace}"
+                        pipeline_url = f"{project_url}/-/pipelines/{pipeline.id}"
+                        message += f"🔄 <a href='{pipeline_url}'>{project_name}</a> (ID: {pipeline.id})\n"
             except Exception as e:
                 logger.error(f"Error fetching pipelines for {project_name}: {str(e)}")
 
-    update.message.reply_text(message)
+    update.message.reply_text(message, parse_mode='HTML', disable_web_page_preview=True)
 
 def check_pipeline_status(updater: Updater):
     """Функция для периодической проверки статуса пайплайнов"""
@@ -399,12 +425,21 @@ def check_pipeline_status(updater: Updater):
                                 'skipped': '⏭️'
                             }.get(new_status, '❓')
 
+                            project_url = f"{GITLAB_URL}/{project.path_with_namespace}"
+                            pipeline_url = f"{project_url}/-/pipelines/{pipeline_id}"
+
                             message = (
-                                f"{status_emoji} Статус пайплайна <code>{pipeline_id}</code> в проекте <b>{AVAILABLE_PROJECTS[project_key]}</b> изменился:\n"
+                                f"{status_emoji} Статус пайплайна <a href='{pipeline_url}'>{pipeline_id}</a> "
+                                f"в проекте <a href='{project_url}'><b>{AVAILABLE_PROJECTS[project_key]}</b></a> изменился:\n"
                                 f"Статус: <b>{new_status}</b>"
                             )
 
-                            updater.bot.send_message(chat_id=chat_id, text=message, parse_mode='HTML')
+                            updater.bot.send_message(
+                                chat_id=chat_id,
+                                text=message,
+                                parse_mode='HTML',
+                                disable_web_page_preview=True
+                            )
 
                             # Обновляем статус
                             active_pipelines[project_key][pipeline_id] = new_status
@@ -451,7 +486,7 @@ def main() -> None:
     dispatcher.add_handler(CommandHandler("redeploy", redeploy))
     dispatcher.add_handler(CommandHandler("stop_pipeline", stop_pipeline))
     dispatcher.add_handler(CommandHandler("projects", list_projects))
-    dispatcher.add_handler(CommandHandler("list", list_pipelines))
+    dispatcher.add_handler(CommandHandler("active_pipelines", list_pipelines))
 
     # Добавляем обработчики callback-запросов
     dispatcher.add_handler(CallbackQueryHandler(deploy_callback, pattern="^deploy_"))
