@@ -1,13 +1,46 @@
 stages:
+  - build
   - deploy
 
 variables:
+  # Переменные для Docker Registry
+  REGISTRY_URL: ${CI_REGISTRY}
+  IMAGE_NAME: ${CI_REGISTRY_IMAGE}/chatops-bot
+  IMAGE_TAG: ${CI_COMMIT_SHORT_SHA}
+
+  # Переменные для Kubernetes
+  KUBERNETES_NAMESPACE: "otus-app"
+  AGENT_NAME: "k8s-agent"
+  KUBE_CONTEXT: "devops/devops-2025-01/avbesolov/chatops-bot:k8s-agent"
+
+  # Переменные для Docker (для обратной совместимости)
   DOCKER_HOST: tcp://${DEPLOY_HOST}:2375
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: ""
   DOCKER_TLS_VERIFY: 0
 
-deploy-bot:
+workflow:
+  auto_cancel:
+    on_job_failure: all
+
+# Сборка Docker образа
+build:
+  stage: build
+  image: docker:20.10.16
+  services:
+    - docker:20.10.16-dind
+  script:
+    - docker login -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD} ${CI_REGISTRY}
+    - docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
+    - docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${IMAGE_NAME}:latest
+    - docker push ${IMAGE_NAME}:${IMAGE_TAG}
+    - docker push ${IMAGE_NAME}:latest
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_TAG
+
+# Деплой в Docker (для обратной совместимости)
+deploy-to-docker:
   stage: deploy
   image: alpine:latest
   before_script:
@@ -19,3 +52,42 @@ deploy-bot:
     - make deploy
   tags:
     - executor
+  rules:
+    - if: $K8S_DEPLOY == "false"
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# Деплой в Kubernetes
+deploy-to-k8s:
+  stage: deploy
+  image: bitnami/kubectl:latest
+  script:
+    # Переход в директорию k8s
+    - cd k8s
+
+    # Замена переменной REGISTRY_URL в deployment.yaml
+    - sed -i "s|\${REGISTRY_URL}|${REGISTRY_URL}|g" deployment.yaml
+
+    # Использование контекста GitLab Agent
+    - kubectl config use-context ${KUBE_CONTEXT}
+
+    # Проверка соединения с кластером
+    - kubectl cluster-info
+
+    # Создание namespace если не существует
+    - kubectl create namespace ${KUBERNETES_NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
+
+    # Применение манифестов через Kustomize
+    - kubectl apply -k . -n ${KUBERNETES_NAMESPACE}
+
+    # Ожидание готовности deployment
+    - kubectl rollout status deployment/chatops-bot -n ${KUBERNETES_NAMESPACE} --timeout=300s
+
+    # Проверка статуса
+    - kubectl get pods -n ${KUBERNETES_NAMESPACE} -l app=chatops-bot
+  environment:
+    name: production
+    url: "https://gitlab.com"
+  rules:
+    - if: $K8S_DEPLOY == "true"
+    - if: $CI_COMMIT_BRANCH == "main"
+  resource_group: production

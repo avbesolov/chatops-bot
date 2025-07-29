@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: chatops-bot-config
+  namespace: otus-app
+  labels:
+    app: chatops-bot
+data:
+  GITLAB_URL: "https://gitlab.com"
+  AVAILABLE_PROJECTS: "users-api,documents-api,dashboard-ui,deploy-app"
+  LOG_LEVEL: "INFO"
