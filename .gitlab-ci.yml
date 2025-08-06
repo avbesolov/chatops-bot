@@ -11,7 +11,6 @@ variables:
   # Переменные для Kubernetes
   KUBERNETES_NAMESPACE: "otus-app"
   AGENT_NAME: "k8s-agent"
-  KUBE_CONTEXT: "devops/devops-2025-01/avbesolov/chatops-bot:k8s-agent"
 
   # Переменные для Docker (для обратной совместимости)
   DOCKER_HOST: tcp://${DEPLOY_HOST}:2375
@@ -60,6 +59,8 @@ deploy-to-docker:
 deploy-to-k8s:
   stage: deploy
   image: bitnami/kubectl:latest
+  tags:
+    - k8s-agent
   script:
     # Переход в директорию k8s
     - cd k8s
@@ -67,10 +68,7 @@ deploy-to-k8s:
     # Замена переменной REGISTRY_URL в deployment.yaml
     - sed -i "s|\${REGISTRY_URL}|${REGISTRY_URL}|g" deployment.yaml
 
-    # Использование контекста GitLab Agent
-    - kubectl config use-context ${KUBE_CONTEXT}
-
-    # Проверка соединения с кластером
+    # Проверка соединения с кластером через GitLab Agent
     - kubectl cluster-info
 
     # Создание namespace если не существует
