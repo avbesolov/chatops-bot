@@ -72,6 +72,17 @@ deploy-to-k8s:
     # Проверка соединения с кластером через GitLab Agent
     - kubectl cluster-info
 
+    # Проверка переменных окружения
+    - |
+      echo "Checking CI/CD variables..."
+      echo "TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:0:10}..."
+      echo "GITLAB_TOKEN: ${GITLAB_TOKEN:0:10}..."
+      echo "ALLOWED_USERS: ${ALLOWED_USERS}"
+      echo "GITLAB_PROJECT_USERS_API_ID: ${GITLAB_PROJECT_USERS_API_ID}"
+      echo "GITLAB_PROJECT_DOCUMENTS_API_ID: ${GITLAB_PROJECT_DOCUMENTS_API_ID}"
+      echo "GITLAB_PROJECT_DASHBOARD_UI_ID: ${GITLAB_PROJECT_DASHBOARD_UI_ID}"
+      echo "GITLAB_PROJECT_DEPLOY_APP_ID: ${GITLAB_PROJECT_DEPLOY_APP_ID}"
+
     # Создание namespace если не существует
     - kubectl create namespace ${KUBERNETES_NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
 
