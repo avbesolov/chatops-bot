@@ -108,8 +108,7 @@ deploy-to-k8s:
         --set secrets.gitlabProjectDocumentsApiId=${GITLAB_PROJECT_DOCUMENTS_API_ID} \
         --set secrets.gitlabProjectDashboardUiId=${GITLAB_PROJECT_DASHBOARD_UI_ID} \
         --set secrets.gitlabProjectDeployAppId=${GITLAB_PROJECT_DEPLOY_APP_ID} \
-        --atomic \
-        --timeout 5m
+        --timeout 10m
 
     # Проверка статуса
     - kubectl get pods -n ${KUBERNETES_NAMESPACE} -l app.kubernetes.io/name=chatops-bot
