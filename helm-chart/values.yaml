@@ -40,6 +40,13 @@ tolerations: []
 
 affinity: {}
 
+# Autoscaling configuration
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+
 # ChatOps Bot configuration
 config:
   gitlabUrl: "https://gitlab.com"
