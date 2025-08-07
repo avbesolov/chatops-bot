@@ -11,6 +11,7 @@ variables:
   # Переменные для Kubernetes
   KUBERNETES_NAMESPACE: "chatops"
   AGENT_NAME: "k8s-agent"
+  KUBE_CONTEXT: "devops/devops-2025-01/avbesolov/otus-project:k8s-agent"
 
   # Переменные для Docker (для обратной совместимости)
   DOCKER_HOST: tcp://${DEPLOY_HOST}:2375
@@ -68,6 +69,12 @@ deploy-to-k8s:
     # Замена переменной REGISTRY_URL в deployment.yaml
     - sed -i "s|\${REGISTRY_URL}|${REGISTRY_URL}|g" deployment.yaml
 
+    # Проверка доступных контекстов
+    - kubectl config get-contexts
+
+    # Активация правильного контекста
+    - kubectl config use-context ${KUBE_CONTEXT}
+
     # Проверка соединения с кластером через GitLab Agent
     - kubectl cluster-info
 
@@ -86,5 +93,6 @@ deploy-to-k8s:
     name: production
     url: "https://gitlab.com"
   rules:
+    - if: $K8S_DEPLOY == "true"
     - if: $CI_COMMIT_BRANCH == "main"
   resource_group: production
