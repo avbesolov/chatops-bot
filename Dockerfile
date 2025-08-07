@@ -11,8 +11,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY bot.py .
-COPY .env .
 
 RUN mkdir -p logs
+
+# Создаем пустой .env файл (переменные будут переданы через Kubernetes)
+RUN touch .env
 
 CMD ["python", "bot.py"]
