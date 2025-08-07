@@ -58,7 +58,7 @@ deploy-to-docker:
 # Деплой в Kubernetes - АВТОМАТИЧЕСКИЙ
 deploy-to-k8s:
   stage: deploy
-  image: bitnami/kubectl:latest
+  image: dtzar/helm-kubectl:3.12
   tags:
     - k8s-agent
   script:
