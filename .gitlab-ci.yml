@@ -73,6 +73,27 @@ deploy-to-k8s:
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" | base64 -w 0 > /tmp/docker-config.json
     - sed -i "s|\${DOCKER_CONFIG_JSON}|$(cat /tmp/docker-config.json)|g" registry-secret.yaml
 
+    # Обновление секрета с реальными значениями
+    - |
+      cat > secret.yaml << EOF
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: chatops-bot-secret
+        namespace: chatops
+        labels:
+          app: chatops-bot
+      type: Opaque
+      stringData:
+        TELEGRAM_TOKEN: "${TELEGRAM_TOKEN}"
+        GITLAB_TOKEN: "${GITLAB_TOKEN}"
+        ALLOWED_USERS: "${ALLOWED_USERS}"
+        GITLAB_PROJECT_USERS_API_ID: "${GITLAB_PROJECT_USERS_API_ID}"
+        GITLAB_PROJECT_DOCUMENTS_API_ID: "${GITLAB_PROJECT_DOCUMENTS_API_ID}"
+        GITLAB_PROJECT_DASHBOARD_UI_ID: "${GITLAB_PROJECT_DASHBOARD_UI_ID}"
+        GITLAB_PROJECT_DEPLOY_APP_ID: "${GITLAB_PROJECT_DEPLOY_APP_ID}"
+      EOF
+
     # Проверка доступных контекстов
     - kubectl config get-contexts
 
