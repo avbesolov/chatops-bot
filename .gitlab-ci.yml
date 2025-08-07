@@ -90,7 +90,7 @@ deploy-to-k8s:
     - |
       helm upgrade --install chatops-bot helm-chart/ \
         --namespace ${KUBERNETES_NAMESPACE} \
-        --set image.repository=${CI_REGISTRY_IMAGE} \
+        --set image.repository=${CI_REGISTRY_IMAGE}/chatops-bot \
         --set image.tag=latest \
         --set secrets.telegramToken=${TELEGRAM_TOKEN} \
         --set secrets.gitlabToken=${GITLAB_TOKEN} \
