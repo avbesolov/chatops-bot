@@ -67,7 +67,7 @@ deploy-to-k8s:
     - cd k8s
 
     # Замена переменной REGISTRY_URL в deployment.yaml
-    - sed -i "s|\${REGISTRY_URL}|${REGISTRY_URL}|g" deployment.yaml
+    - sed -i "s|\${REGISTRY_URL}|${CI_REGISTRY_IMAGE}|g" deployment.yaml
 
     # Создание секрета для GitLab Container Registry
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" | base64 -w 0 > /tmp/docker-config.json
