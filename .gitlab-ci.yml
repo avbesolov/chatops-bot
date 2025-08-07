@@ -86,14 +86,19 @@ deploy-to-k8s:
         --namespace=${KUBERNETES_NAMESPACE} \
         --dry-run=client -o yaml | kubectl apply -f -
 
+    # Декодирование токенов (они уже закодированы в GitLab)
+    - echo "Декодирование токенов..."
+    - DECODED_TELEGRAM_TOKEN=$(echo ${TELEGRAM_TOKEN} | base64 -d)
+    - DECODED_GITLAB_TOKEN=$(echo ${GITLAB_TOKEN} | base64 -d)
+
     # Деплой с помощью Helm
     - |
       helm upgrade --install chatops-bot helm-chart/ \
         --namespace ${KUBERNETES_NAMESPACE} \
         --set image.repository=${CI_REGISTRY_IMAGE}/chatops-bot \
         --set image.tag=latest \
-        --set secrets.telegramToken=${TELEGRAM_TOKEN} \
-        --set secrets.gitlabToken=${GITLAB_TOKEN} \
+        --set secrets.telegramToken="${DECODED_TELEGRAM_TOKEN}" \
+        --set secrets.gitlabToken="${DECODED_GITLAB_TOKEN}" \
         --set secrets.allowedUsers="${ALLOWED_USERS}" \
         --set secrets.gitlabProjectUsersApiId=${GITLAB_PROJECT_USERS_API_ID} \
         --set secrets.gitlabProjectDocumentsApiId=${GITLAB_PROJECT_DOCUMENTS_API_ID} \
