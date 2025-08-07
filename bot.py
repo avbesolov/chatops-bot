@@ -38,7 +38,7 @@ gl = gitlab.Gitlab(
 GITLAB_URL = os.getenv('GITLAB_URL', '').rstrip('/')
 
 # Список разрешенных пользователей (их Telegram ID)
-ALLOWED_USERS = [int(id) for id in os.getenv('ALLOWED_USERS', '').split(',') if id]
+ALLOWED_USERS = [int(id.strip()) for id in os.getenv('ALLOWED_USERS', '').replace(',', ' ').split() if id.strip()]
 
 # Предопределенный список проектов
 AVAILABLE_PROJECTS = {
