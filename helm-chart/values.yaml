@@ -1,0 +1,57 @@
+# Default values for chatops-bot
+replicaCount: 1
+
+image:
+  repository: chatops-bot
+  pullPolicy: Always
+  tag: "latest"
+
+imagePullSecrets:
+  - name: gitlab-registry-secret
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: false
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext: {}
+
+securityContext: {}
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  limits:
+    cpu: 300m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# ChatOps Bot configuration
+config:
+  gitlabUrl: "https://gitlab.com"
+  availableProjects: "users-api,documents-api,dashboard-ui,deploy-app"
+  logLevel: "INFO"
+
+# Secrets (will be replaced with actual values)
+secrets:
+  telegramToken: "YOUR_TELEGRAM_TOKEN"
+  gitlabToken: "YOUR_GITLAB_TOKEN"
+  allowedUsers: "123456789,987654321"
+  gitlabProjectUsersApiId: "1"
+  gitlabProjectDocumentsApiId: "2"
+  gitlabProjectDashboardUiId: "3"
+  gitlabProjectDeployAppId: "4"

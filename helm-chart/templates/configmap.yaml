@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "chatops-bot.fullname" . }}-config
+  labels:
+    {{- include "chatops-bot.labels" . | nindent 4 }}
+data:
+  GITLAB_URL: {{ .Values.config.gitlabUrl | quote }}
+  AVAILABLE_PROJECTS: {{ .Values.config.availableProjects | quote }}
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}

@@ -63,37 +63,6 @@ deploy-to-k8s:
   tags:
     - k8s-agent
   script:
-    # Переход в директорию k8s
-    - cd k8s
-
-    # Замена переменной REGISTRY_URL в deployment.yaml
-    - sed -i "s|\${REGISTRY_URL}|${CI_REGISTRY_IMAGE}|g" deployment.yaml
-
-    # Создание секрета для GitLab Container Registry
-    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" | base64 -w 0 > /tmp/docker-config.json
-    - sed -i "s|\${DOCKER_CONFIG_JSON}|$(cat /tmp/docker-config.json)|g" registry-secret.yaml
-
-    # Обновление секрета с реальными значениями
-    - |
-      cat > secret.yaml << EOF
-      apiVersion: v1
-      kind: Secret
-      metadata:
-        name: chatops-bot-secret
-        namespace: chatops
-        labels:
-          app: chatops-bot
-      type: Opaque
-      stringData:
-        TELEGRAM_TOKEN: "${TELEGRAM_TOKEN}"
-        GITLAB_TOKEN: "${GITLAB_TOKEN}"
-        ALLOWED_USERS: "${ALLOWED_USERS}"
-        GITLAB_PROJECT_USERS_API_ID: "${GITLAB_PROJECT_USERS_API_ID}"
-        GITLAB_PROJECT_DOCUMENTS_API_ID: "${GITLAB_PROJECT_DOCUMENTS_API_ID}"
-        GITLAB_PROJECT_DASHBOARD_UI_ID: "${GITLAB_PROJECT_DASHBOARD_UI_ID}"
-        GITLAB_PROJECT_DEPLOY_APP_ID: "${GITLAB_PROJECT_DEPLOY_APP_ID}"
-      EOF
-
     # Проверка доступных контекстов
     - kubectl config get-contexts
 
@@ -106,14 +75,31 @@ deploy-to-k8s:
     # Создание namespace если не существует
     - kubectl create namespace ${KUBERNETES_NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
 
-    # Применение манифестов через Kustomize
-    - kubectl apply -k . -n ${KUBERNETES_NAMESPACE}
+    # Создание секрета для GitLab Container Registry
+    - kubectl create secret docker-registry gitlab-registry-secret \
+        --docker-server=${CI_REGISTRY} \
+        --docker-username=${CI_REGISTRY_USER} \
+        --docker-password=${CI_REGISTRY_PASSWORD} \
+        --namespace=${KUBERNETES_NAMESPACE} \
+        --dry-run=client -o yaml | kubectl apply -f -
 
-    # Ожидание готовности deployment
-    - kubectl rollout status deployment/chatops-bot -n ${KUBERNETES_NAMESPACE} --timeout=300s
+    # Деплой с помощью Helm
+    - helm upgrade --install chatops-bot helm-chart/ \
+        --namespace ${KUBERNETES_NAMESPACE} \
+        --set image.repository=${CI_REGISTRY_IMAGE} \
+        --set image.tag=latest \
+        --set secrets.telegramToken=${TELEGRAM_TOKEN} \
+        --set secrets.gitlabToken=${GITLAB_TOKEN} \
+        --set secrets.allowedUsers=${ALLOWED_USERS} \
+        --set secrets.gitlabProjectUsersApiId=${GITLAB_PROJECT_USERS_API_ID} \
+        --set secrets.gitlabProjectDocumentsApiId=${GITLAB_PROJECT_DOCUMENTS_API_ID} \
+        --set secrets.gitlabProjectDashboardUiId=${GITLAB_PROJECT_DASHBOARD_UI_ID} \
+        --set secrets.gitlabProjectDeployAppId=${GITLAB_PROJECT_DEPLOY_APP_ID} \
+        --atomic \
+        --timeout 5m
 
     # Проверка статуса
-    - kubectl get pods -n ${KUBERNETES_NAMESPACE} -l app=chatops-bot
+    - kubectl get pods -n ${KUBERNETES_NAMESPACE} -l app.kubernetes.io/name=chatops-bot
   environment:
     name: production
     url: "https://gitlab.com"
