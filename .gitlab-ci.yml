@@ -103,7 +103,7 @@ deploy-to-k8s:
         --set image.tag=latest \
         --set secrets.telegramToken=${TELEGRAM_TOKEN} \
         --set secrets.gitlabToken=${GITLAB_TOKEN} \
-        --set secrets.allowedUsers=${ALLOWED_USERS} \
+        --set secrets.allowedUsers="${ALLOWED_USERS}" \
         --set secrets.gitlabProjectUsersApiId=${GITLAB_PROJECT_USERS_API_ID} \
         --set secrets.gitlabProjectDocumentsApiId=${GITLAB_PROJECT_DOCUMENTS_API_ID} \
         --set secrets.gitlabProjectDashboardUiId=${GITLAB_PROJECT_DASHBOARD_UI_ID} \
