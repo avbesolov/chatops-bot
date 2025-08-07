@@ -2,7 +2,7 @@
 replicaCount: 1
 
 image:
-  repository: chatops-bot
+  repository: chatops-bot/chatops-bot
   pullPolicy: Always
   tag: "latest"
 
