@@ -76,10 +76,17 @@ deploy-to-k8s:
     - kubectl create namespace ${KUBERNETES_NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
 
     # Создание секрета для GitLab Container Registry
-    - kubectl create secret docker-registry gitlab-registry-secret --docker-server=${CI_REGISTRY} --docker-username=${CI_REGISTRY_USER} --docker-password=${CI_REGISTRY_PASSWORD} --namespace=${KUBERNETES_NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -
+    - |
+      kubectl create secret docker-registry gitlab-registry-secret \
+        --docker-server=${CI_REGISTRY} \
+        --docker-username=${CI_REGISTRY_USER} \
+        --docker-password=${CI_REGISTRY_PASSWORD} \
+        --namespace=${KUBERNETES_NAMESPACE} \
+        --dry-run=client -o yaml | kubectl apply -f -
 
     # Деплой с помощью Helm
-    - helm upgrade --install chatops-bot helm-chart/ \
+    - |
+      helm upgrade --install chatops-bot helm-chart/ \
         --namespace ${KUBERNETES_NAMESPACE} \
         --set image.repository=${CI_REGISTRY_IMAGE} \
         --set image.tag=latest \
